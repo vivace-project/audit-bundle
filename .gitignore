@@ -1,0 +1,5 @@
+# A library commits no lock file: users resolve the dependencies in their application.
+/vendor/
+/composer.lock
+/.phpunit.cache/
+/.php-cs-fixer.cache

@@ -1,0 +1,17 @@
+{% extends '@VivaceAdmin/CRUD/base_show_field.html.twig' %}
+
+{# the subject or the context of an entry: a key and its value per row; a nested value as JSON #}
+{% block field_value %}
+    {%- if value is iterable and value is not empty -%}
+        <table class="table table-condensed table-sm mb-0">
+            <tbody>
+                {% for key, item in value %}
+                    <tr>
+                        <th scope="row">{{ key }}</th>
+                        <td>{{ vivace_audit_plain(item) }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {%- endif -%}
+{% endblock %}

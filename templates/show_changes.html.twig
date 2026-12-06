@@ -1,0 +1,47 @@
+{% extends '@VivaceAdmin/CRUD/base_show_field.html.twig' %}
+
+{#
+    The fields of an entry with their values before and after; a row whose value changed is marked. A field that is not
+    in the state before or after (a create, a delete, an explicit entry) leaves that cell empty.
+#}
+
+{% macro value(value, present) %}
+    {%- if not present -%}
+    {%- elseif value is null -%}
+        <span class="text-muted">{{ 'audit.admin.common.isNull'|trans({}, 'VivaceAuditBundle') }}</span>
+    {%- elseif value is iterable -%}
+        {%- if value is empty -%}
+            <span class="text-muted">{{ 'audit.admin.common.empty'|trans({}, 'VivaceAuditBundle') }}</span>
+        {%- else -%}
+            <ul class="list-unstyled mb-0">
+                {%- for item in value %}<li>{{ item }}</li>{% endfor -%}
+            </ul>
+        {%- endif -%}
+    {%- else -%}
+        {{ value }}
+    {%- endif -%}
+{% endmacro %}
+
+{% block field_value %}
+    {%- set changes = vivace_audit_changes(object) -%}
+    {%- if changes is not empty -%}
+        <table class="table table-condensed table-sm mb-0">
+            <thead>
+                <tr>
+                    <th scope="col">{{ 'audit.admin.label.changes.key'|trans({}, 'VivaceAuditBundle') }}</th>
+                    <th scope="col">{{ 'audit.admin.label.changes.old'|trans({}, 'VivaceAuditBundle') }}</th>
+                    <th scope="col">{{ 'audit.admin.label.changes.new'|trans({}, 'VivaceAuditBundle') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for change in changes %}
+                    <tr{% if change.changed %} class="info table-info"{% endif %}>
+                        <th scope="row">{{ change.field }}</th>
+                        <td>{{ _self.value(change.old, change.hasOld) }}</td>
+                        <td>{{ _self.value(change.new, change.hasNew) }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {%- endif -%}
+{% endblock %}

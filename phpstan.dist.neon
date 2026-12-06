@@ -1,0 +1,10 @@
+# Static analysis of the bundle's code at the highest level, without a baseline, for the lowest PHP version. The
+# Doctrine extension knows the mapping of the entities (identifiers the database sets, typed collections).
+includes:
+    - vendor/phpstan/phpstan-doctrine/extension.neon
+
+parameters:
+    level: 10
+    phpVersion: 80200
+    paths:
+        - src

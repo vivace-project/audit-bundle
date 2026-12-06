@@ -1,0 +1,40 @@
+# Tests on the oldest PHP with the lowest dependencies (Symfony 7.4) and on current
+# PHP with the highest (Symfony 8), as in vivace-project/core, plus composer
+# validation, the coding standard including file headers, PHPStan and the check of
+# the workflows, all from the reusable workflows of vivace-project/.github.
+#
+# A bundle commits no lock file: every run resolves the dependencies anew. The
+# weekly run catches new releases of the dependencies that break the bundle
+# without a commit here.
+
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - '[0-9]+.[0-9]+'
+  pull_request:
+  schedule:
+    - cron: '0 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  php:
+    name: PHP
+    uses: vivace-project/.github/.github/workflows/php.yml@b8d73a290db26ef397de7fe967c04c78ae965bb4 # v1.0.0
+    with:
+      php-lowest: '8.2'
+      # the tests run Doctrine against an in-memory SQLite database
+      extensions: pdo_sqlite, sqlite3
+
+  workflows:
+    name: Workflows
+    uses: vivace-project/.github/.github/workflows/workflows.yml@b8d73a290db26ef397de7fe967c04c78ae965bb4 # v1.0.0

@@ -1,0 +1,75 @@
+{
+    "name": "vivace-project/audit-bundle",
+    "description": "Audit trail of Doctrine entity changes for Symfony, with the history in the Vivace admin",
+    "license": "MIT",
+    "type": "symfony-bundle",
+    "keywords": [
+        "audit",
+        "audit-trail",
+        "doctrine",
+        "symfony",
+        "vivace"
+    ],
+    "authors": [
+        {
+            "name": "Vivace contributors",
+            "homepage": "https://github.com/vivace-project/audit-bundle/graphs/contributors"
+        }
+    ],
+    "homepage": "https://vivace-project.org/",
+    "support": {
+        "issues": "https://github.com/vivace-project/audit-bundle/issues",
+        "source": "https://github.com/vivace-project/audit-bundle",
+        "security": "https://github.com/vivace-project/audit-bundle/security/policy"
+    },
+    "require": {
+        "php": "^8.2",
+        "doctrine/collections": "^2.1 || ^3.0",
+        "doctrine/dbal": "^3.8 || ^4.0",
+        "doctrine/doctrine-bundle": "^2.13 || ^3.0",
+        "doctrine/orm": "^2.20 || ^3.3",
+        "doctrine/persistence": "^3.1 || ^4.0",
+        "symfony/config": "^7.4 || ^8.0",
+        "symfony/console": "^7.4 || ^8.0",
+        "symfony/dependency-injection": "^7.4 || ^8.0",
+        "symfony/http-foundation": "^7.4 || ^8.0",
+        "symfony/http-kernel": "^7.4 || ^8.0",
+        "symfony/mime": "^7.4 || ^8.0",
+        "symfony/yaml": "^7.4 || ^8.0"
+    },
+    "require-dev": {
+        "phpstan/phpstan": "^2.1",
+        "phpstan/phpstan-doctrine": "^2.0",
+        "phpunit/phpunit": "^11.5 || ^12.0",
+        "symfony/browser-kit": "^7.4 || ^8.0",
+        "symfony/css-selector": "^7.4 || ^8.0",
+        "symfony/error-handler": "^7.4.17 || ^8.0",
+        "symfony/framework-bundle": "^7.4 || ^8.0",
+        "symfony/security-core": "^7.4 || ^8.0",
+        "vivace-project/admin-bundle": "^1.0",
+        "vivace-project/admin-orm-bundle": "^1.0",
+        "vivace-project/form-extensions": "^1.0"
+    },
+    "suggest": {
+        "symfony/security-core": "Records the authenticated user as the subject of an entry",
+        "vivace-project/admin-orm-bundle": "Shows the audit log and the history of every audited record in the Vivace admin"
+    },
+    "autoload": {
+        "psr-4": {
+            "Vivace\\AuditBundle\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Vivace\\AuditBundle\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "extra": {
+        "branch-alias": {
+            "dev-main": "1.x-dev"
+        }
+    }
+}

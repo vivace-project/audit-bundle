@@ -1,0 +1,7 @@
+{% extends get_admin_template('base_list_field', admin.code) %}
+
+{# who acted: the user, else the command, else the IP address; else what the subject holds besides empty values #}
+{% block field %}
+    {%- set known = object.subject|filter(value => value is not null and value is not same as('')) -%}
+    {{- vivace_audit_author(object) ?? (known is empty ? '' : vivace_audit_plain(known)) -}}
+{% endblock %}

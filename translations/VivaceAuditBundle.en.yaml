@@ -1,0 +1,37 @@
+audit:
+    admin:
+        menu:
+            group: Audit
+            log: Audit log
+
+        title:
+            general: General
+
+        label:
+            id: '#'
+            author: Author
+            subject: Subject
+            object: Object
+            action: Action
+            context: Context
+            data: Data
+            createdAt: Recorded at
+            originatedAt: Happened at
+            actions: Actions
+
+            changes:
+                key: Field
+                old: Before
+                new: After
+
+        filter:
+            id: Id
+            subject: Subject
+            object: Object
+            action: Action
+            context: Context
+            data: Data
+
+        common:
+            isNull: empty
+            empty: none
