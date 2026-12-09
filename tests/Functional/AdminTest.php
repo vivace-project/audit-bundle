@@ -155,6 +155,30 @@ final class AdminTest extends WebTestCase
     }
 
     /**
+     * An empty column of the state before (a create) or after (a delete) would say nothing and take room: the data of
+     * an entry has a column only for the states it has.
+     */
+    public function testTheDataOfAnEntryHasAColumnOnlyForTheStatesItHas(): void
+    {
+        $article = $this->article();
+        [$update, $create] = $this->revisions($article);
+        $this->em->remove($article);
+        $this->em->flush();
+        $delete = (int) $this->em->createQuery('SELECT MAX(e.id) FROM '.AuditEntry::class.' e')->getSingleScalarResult();
+
+        $admin = $this->admin(VivaceAuditBundle::ADMIN);
+        foreach ([[$create, ['Field', 'After']], [$update, ['Field', 'Before', 'After']], [$delete, ['Field', 'Before']]] as [$entry, $columns]) {
+            $crawler = $this->client->request('GET', $admin->generateUrl('show', ['id' => $entry]));
+            self::assertResponseIsSuccessful();
+
+            $data = $crawler->filter('table table')->last();
+            self::assertSame($columns, $data->filter('thead th')->each(static fn (Crawler $header): string => trim($header->text())));
+            self::assertCount(\count($columns), $data->filter('colgroup > col'));
+            self::assertCount(\count($columns), $data->filter('tbody > tr')->first()->filter('th, td'));
+        }
+    }
+
+    /**
      * Newest first, also within the same second (the id, not the time), and an empty subject shows as nothing.
      */
     public function testTheAuditLogListsTheNewestEntryFirst(): void
