@@ -26,6 +26,12 @@
     {%- set changes = vivace_audit_changes(object) -%}
     {%- if changes is not empty -%}
         <table class="table table-condensed table-sm mb-0">
+            {# the field a quarter of the width (Bootstrap 5): a long value does not squeeze it, a long name does not push the values aside #}
+            <colgroup>
+                <col class="w-25">
+                <col>
+                <col>
+            </colgroup>
             <thead>
                 <tr>
                     <th scope="col">{{ 'audit.admin.label.changes.key'|trans({}, 'VivaceAuditBundle') }}</th>
