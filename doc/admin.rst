@@ -83,7 +83,9 @@ recorded. It filters by:
 The show page of an entry has the object, the action, when the entry was
 recorded and when its event happened, the subject and the context, and a table
 of every field with its value before and after; the fields that changed are
-marked. Every value is escaped, and the templates of the bundle have no inline
+marked. The table of a create has no column for the state before, the table of
+a delete none for the state after. Every value is escaped, and the templates of
+the bundle have no inline
 styles. The audit log is read only: it has no create, edit, delete or batch
 actions.
 
