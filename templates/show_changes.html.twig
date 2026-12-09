@@ -1,8 +1,9 @@
 {% extends '@VivaceAdmin/CRUD/base_show_field.html.twig' %}
 
 {#
-    The fields of an entry with their values before and after; a row whose value changed is marked. A field that is not
-    in the state before or after (a create, a delete, an explicit entry) leaves that cell empty.
+    The fields of an entry with their values before and after; a row whose value changed is marked. The table has a
+    column only for a side the entry has: a create has no state before, a delete none after. A field that is in only one
+    of the two states (an explicit entry) leaves the other cell empty.
 #}
 
 {% macro value(value, present) %}
@@ -25,26 +26,28 @@
 {% block field_value %}
     {%- set changes = vivace_audit_changes(object) -%}
     {%- if changes is not empty -%}
+        {%- set withOld = changes|filter(change => change.hasOld) is not empty -%}
+        {%- set withNew = changes|filter(change => change.hasNew) is not empty -%}
         <table class="table table-condensed table-sm mb-0">
             {# the field a quarter of the width (Bootstrap 5): a long value does not squeeze it, a long name does not push the values aside #}
             <colgroup>
                 <col class="w-25">
-                <col>
-                <col>
+                {% if withOld %}<col>{% endif %}
+                {% if withNew %}<col>{% endif %}
             </colgroup>
             <thead>
                 <tr>
                     <th scope="col">{{ 'audit.admin.label.changes.key'|trans({}, 'VivaceAuditBundle') }}</th>
-                    <th scope="col">{{ 'audit.admin.label.changes.old'|trans({}, 'VivaceAuditBundle') }}</th>
-                    <th scope="col">{{ 'audit.admin.label.changes.new'|trans({}, 'VivaceAuditBundle') }}</th>
+                    {% if withOld %}<th scope="col">{{ 'audit.admin.label.changes.old'|trans({}, 'VivaceAuditBundle') }}</th>{% endif %}
+                    {% if withNew %}<th scope="col">{{ 'audit.admin.label.changes.new'|trans({}, 'VivaceAuditBundle') }}</th>{% endif %}
                 </tr>
             </thead>
             <tbody>
                 {% for change in changes %}
                     <tr{% if change.changed %} class="info table-info"{% endif %}>
                         <th scope="row">{{ change.field }}</th>
-                        <td>{{ _self.value(change.old, change.hasOld) }}</td>
-                        <td>{{ _self.value(change.new, change.hasNew) }}</td>
+                        {% if withOld %}<td>{{ _self.value(change.old, change.hasOld) }}</td>{% endif %}
+                        {% if withNew %}<td>{{ _self.value(change.new, change.hasNew) }}</td>{% endif %}
                     </tr>
                 {% endfor %}
             </tbody>
