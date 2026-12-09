@@ -15,6 +15,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Vivace\AdminBundle\Admin\AdminInterface;
 use Vivace\AdminBundle\Admin\Pool;
 use Vivace\AdminBundle\Model\AuditManagerInterface;
@@ -134,6 +135,23 @@ final class AdminTest extends WebTestCase
         self::assertStringContainsString('&lt;b&gt;Draft&lt;/b&gt;', $html);
         self::assertStringNotContainsString('<b>Draft</b>', $html);
         self::assertStringNotContainsString('style=', $this->client->getCrawler()->filter('.vivace-ba-content, .content')->html());
+    }
+
+    /**
+     * A long value must not squeeze the names next to it, nor a long name push the values aside: the names of every
+     * table of an entry (its subject and its data) take a quarter of the width.
+     */
+    public function testTheTablesOfAnEntryGiveTheNamesAQuarterOfTheWidth(): void
+    {
+        [$update] = $this->revisions($this->article());
+        $crawler = $this->client->request('GET', $this->admin(VivaceAuditBundle::ADMIN)->generateUrl('show', ['id' => $update]));
+        self::assertResponseIsSuccessful();
+
+        $tables = $crawler->filter('table table');
+        self::assertCount(2, $tables, 'the subject and the data; the entry has no context');
+        foreach ($tables as $table) {
+            self::assertSame(['w-25'], (new Crawler($table))->filter('colgroup > col:first-child')->each(static fn (Crawler $col): ?string => $col->attr('class')));
+        }
     }
 
     /**

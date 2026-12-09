@@ -4,6 +4,11 @@
 {% block field_value %}
     {%- if value is iterable and value is not empty -%}
         <table class="table table-condensed table-sm mb-0">
+            {# the key a quarter of the width (Bootstrap 5): a long value does not squeeze it, a long key does not push the value aside #}
+            <colgroup>
+                <col class="w-25">
+                <col>
+            </colgroup>
             <tbody>
                 {% for key, item in value %}
                     <tr>
