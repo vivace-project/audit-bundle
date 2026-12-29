@@ -359,6 +359,33 @@ class AuditIntegrationTest extends TestCase
         self::assertCount(0, $this->auditEntries());
     }
 
+    /**
+     * An element added to a collection that is not loaded, inserted by the same flush: its entry is completed after the
+     * flush, when the database holds the element as well; it must appear once.
+     */
+    public function testANewElementOfACollectionThatIsNotLoadedAppearsOnce(): void
+    {
+        $article = $this->persistArticle('a');
+        [$a] = $this->persistTags('a');
+        $article->addTag($a);
+        $this->em->flush();
+        $this->clearAuditEntries();
+        $this->em->clear();
+
+        $article = $this->em->find(Article::class, $article->getId());
+        self::assertInstanceOf(Article::class, $article);
+        $b = new Tag('b');
+        $this->em->persist($b);
+        // add() rather than addTag(), whose contains() would load the collection
+        $article->getTags()->add($b);
+        $this->em->flush();
+
+        // "a" is not loaded, so its reference holds its identifier only
+        $tags = $this->lastEntry()->getDataNew()['tags'];
+        self::assertIsArray($tags);
+        self::assertSame([$a->getId(), $b->getId()], array_column($tags, 'id'));
+    }
+
     public function testReplacingWithIdenticalElementsProducesNoEntry(): void
     {
         $article = $this->persistArticle('a');
