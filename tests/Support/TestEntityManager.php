@@ -31,6 +31,18 @@ final class TestEntityManager
 {
     public static function create(?QueryCounter $queries = null, ?RequestStack $requestStack = null, string $user = 'tester', bool $ignoreDecimalNotation = false): EntityManagerInterface
     {
+        $em = self::withoutAudit($queries);
+
+        (new AuditDoctrineListener(new AuditService($em), self::subjects($user), $requestStack, $ignoreDecimalNotation))->register($em);
+
+        return $em;
+    }
+
+    /**
+     * The same entity manager without the audit listener: what Doctrine writes on its own.
+     */
+    public static function withoutAudit(?QueryCounter $queries = null): EntityManagerInterface
+    {
         $config = ORMSetup::createAttributeMetadataConfiguration([
             \dirname(__DIR__, 2).'/src/Entity',
             \dirname(__DIR__).'/Fixtures',
@@ -47,8 +59,6 @@ final class TestEntityManager
 
         $em = new EntityManager(DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true], $config), $config);
         (new SchemaTool($em))->createSchema($em->getMetadataFactory()->getAllMetadata());
-
-        (new AuditDoctrineListener(new AuditService($em), self::subjects($user), $requestStack, $ignoreDecimalNotation))->register($em);
 
         return $em;
     }

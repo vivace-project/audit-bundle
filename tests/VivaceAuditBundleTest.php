@@ -104,7 +104,7 @@ final class VivaceAuditBundleTest extends TestCase
         self::assertArrayHasKey('doctrine.event_listener', $tags);
 
         $events = array_column($tags['doctrine.event_listener'], 'event');
-        self::assertEqualsCanonicalizing(['onFlush', 'postPersist', 'postFlush'], $events);
+        self::assertEqualsCanonicalizing(['preFlush', 'onFlush', 'postPersist', 'postFlush', 'onClear'], $events);
     }
 
     public function testListenedEventsMatchTheListenerMethods(): void

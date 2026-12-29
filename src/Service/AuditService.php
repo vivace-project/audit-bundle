@@ -100,7 +100,8 @@ final class AuditService
     /**
      * Records an entry through the DBAL-isolated write path: the entry is inserted immediately and does not take part
      * in the unit of work, so it needs no flush() and survives independently of a later one. Use it for events
-     * recorded by hand; the automatic entity auditing keeps going through the Doctrine listener.
+     * recorded by hand; the Doctrine listener writes the entries of creates this way, inside the flush that inserts
+     * their entities.
      *
      * @param array<string, mixed> $context
      * @param array<string, mixed> $dataOld

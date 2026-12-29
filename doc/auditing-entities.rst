@@ -77,16 +77,14 @@ and so records nothing for the article.
 When Entries Are Written
 ------------------------
 
-Entries are written by a Doctrine listener of the bundle, during and right after
-the flush that changes the entities:
+Entries are written by a Doctrine listener of the bundle, in the flush that
+changes the entities, as part of its transaction: a flush that fails or whose
+transaction is rolled back leaves no entry behind. Updates and deletes join the
+flush; the entry of a create is written right after the insert of its record.
 
-* updates and deletes are written in the same flush as the change, so they are
-  part of its transaction;
-* creates are written right after the flush, with one more flush, when the
-  identifiers of everything inserted together are known.
-
-An entry that refers to a record inserted in the same flush gets the identifier
-of that record after the flush as well.
+An entry that refers to a record the same flush inserts, and that has no
+identifier yet when the entry is written, gets the identifier of that record
+right after the flush.
 
 .. _auditing-decimals:
 

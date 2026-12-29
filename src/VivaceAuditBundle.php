@@ -119,9 +119,11 @@ final class VivaceAuditBundle extends AbstractBundle
                 service('request_stack')->nullOnInvalid(),
                 true === ($config['ignore_decimal_notation'] ?? false),
             ])
+            ->tag('doctrine.event_listener', ['event' => 'preFlush'])
             ->tag('doctrine.event_listener', ['event' => 'onFlush'])
             ->tag('doctrine.event_listener', ['event' => 'postPersist'])
-            ->tag('doctrine.event_listener', ['event' => 'postFlush']);
+            ->tag('doctrine.event_listener', ['event' => 'postFlush'])
+            ->tag('doctrine.event_listener', ['event' => 'onClear']);
 
         $services->set(ArchiveCommand::class)
             ->args([service('doctrine.orm.entity_manager')])

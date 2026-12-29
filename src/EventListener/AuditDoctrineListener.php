@@ -12,9 +12,11 @@ declare(strict_types=1);
 namespace Vivace\AuditBundle\EventListener;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Event\OnClearEventArgs;
 use Doctrine\ORM\Event\OnFlushEventArgs;
 use Doctrine\ORM\Event\PostFlushEventArgs;
 use Doctrine\ORM\Event\PostPersistEventArgs;
+use Doctrine\ORM\Event\PreFlushEventArgs;
 use Doctrine\ORM\Events;
 use Doctrine\ORM\PersistentCollection;
 use Doctrine\Persistence\ObjectManager;
@@ -22,17 +24,19 @@ use Symfony\Component\HttpFoundation\RequestStack;
 use Vivace\AuditBundle\Entity\AuditEntry;
 use Vivace\AuditBundle\Model\AuditAction;
 use Vivace\AuditBundle\Model\AuditInterface;
-use Vivace\AuditBundle\Model\AuditSubjectInterface;
 use Vivace\AuditBundle\Service\AuditService;
 use Vivace\AuditBundle\Subject\AuditSubjectProviderInterface;
 
 /**
  * Records every change of an audited entity: one entry per entity and flush, holding its whole state before and after
- * the change.
+ * the change. Every entry is written in the flush of the change, inside its transaction.
  *
- * Updates and deletes are recorded in onFlush and written in the same flush as the change. A reference in them to an
- * entity inserted by the same flush has no identifier yet; postFlush completes it. Creates are collected in postPersist
- * and recorded in postFlush, when the identifiers of everything inserted together are known, with one more flush.
+ * Updates and deletes are recorded in onFlush and join the unit of work of the flush. Creates are written in
+ * postPersist, right after the insert of their entity, through DBAL: an entry cannot join the unit of work while it
+ * inserts, and a second flush is no way out, since Doctrine dispatches postFlush before it forgets the work of the
+ * flush, so a flush in postFlush would run the collection deletions of the first one again and remove the rows it had
+ * just inserted. A reference to an entity that has no identifier yet when its entry is recorded is completed in
+ * postFlush.
  *
  * Registered per event via the `doctrine.event_listener` tag (see VivaceAuditBundle). Not an EventSubscriber: the
  * `doctrine.event_subscriber` tag was removed in doctrine-bundle 2.13.
@@ -41,10 +45,7 @@ use Vivace\AuditBundle\Subject\AuditSubjectProviderInterface;
  */
 final class AuditDoctrineListener
 {
-    /** @var list<array{entity: object, subject: AuditSubjectInterface, context: array<string, mixed>}> */
-    private array $pendingCreates = [];
-
-    /** @var list<array{entry: AuditEntry, entity: object}> update entries that refer to entities inserted with them */
+    /** @var list<array{entry: AuditEntry, entity: object}> entries that refer to entities inserted with them */
     private array $pendingReferences = [];
 
     /**
@@ -154,40 +155,46 @@ final class AuditDoctrineListener
         }
     }
 
+    /**
+     * Forgets what a failed flush left: its entries were rolled back with it.
+     */
+    public function preFlush(PreFlushEventArgs $args): void
+    {
+        $this->pendingReferences = [];
+    }
+
     public function postPersist(PostPersistEventArgs $args): void
     {
         $entity = $args->getObject();
 
-        if ($this->isAudited($entity)) {
-            $this->pendingCreates[] = ['entity' => $entity, 'subject' => $this->subjectProvider->getSubject(), 'context' => $this->currentContext()];
+        if (!$this->isAudited($entity)) {
+            return;
+        }
+
+        // No prefetch(): a new entity holds its collections loaded; snapshot() reads any other on its own. Doctrine 3
+        // dispatches postPersist when everything of the flush is inserted, Doctrine 2 after each class, so a reference
+        // to an entity of a later class may lack its identifier here.
+        $new = $this->service->snapshot($entity);
+        $entry = $this->service->recordIsolated($this->subjectProvider->getSubject(), $this->describe($args->getObjectManager(), $entity), AuditAction::Create, $this->currentContext(), [], $new);
+
+        if ($this->service->hasUnsavedReferences($entity, $new)) {
+            $this->pendingReferences[] = ['entry' => $entry, 'entity' => $entity];
         }
     }
 
     public function postFlush(PostFlushEventArgs $args): void
     {
-        $manager = $args->getObjectManager();
-
-        // Reset before writing: the flush below re-enters postFlush, and the lists must be empty then.
         $pendingReferences = $this->pendingReferences;
-        $pendingCreates = $this->pendingCreates;
         $this->pendingReferences = [];
-        $this->pendingCreates = [];
 
         foreach ($pendingReferences as $pending) {
             $this->service->completeDataNew($pending['entry'], $this->service->snapshot($pending['entity']));
         }
+    }
 
-        if ([] === $pendingCreates) {
-            return;
-        }
-
-        // No prefetch(): a new entity holds its collections loaded; snapshot() reads any other on its own.
-        foreach ($pendingCreates as $create) {
-            $entity = $create['entity'];
-            $this->service->record($create['subject'], $this->describe($manager, $entity), AuditAction::Create, $create['context'], [], $this->service->snapshot($entity));
-        }
-
-        $manager->flush();
+    public function onClear(OnClearEventArgs $args): void
+    {
+        $this->pendingReferences = [];
     }
 
     /**
@@ -197,7 +204,7 @@ final class AuditDoctrineListener
     public function register(EntityManagerInterface $entityManager): void
     {
         $entityManager->getEventManager()->addEventListener(
-            [Events::onFlush, Events::postPersist, Events::postFlush],
+            [Events::preFlush, Events::onFlush, Events::postPersist, Events::postFlush, Events::onClear],
             $this,
         );
     }

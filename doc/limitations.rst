@@ -9,14 +9,6 @@ that bypass it are not recorded: DQL ``UPDATE`` and ``DELETE`` queries, queries
 through DBAL and SQL that other programs run. Record such changes yourself if
 they matter, see :doc:`/recording-events`.
 
-Creates Are Written After Their Flush
--------------------------------------
-
-The entry of a create is written right after the flush that inserted the entity,
-with one more flush (see :doc:`/auditing-entities`). Without a transaction
-around both, a failure between the two flushes leaves the entity without its
-create entry. Updates and deletes are written in the flush of the change.
-
 Attributes on Inherited Private Properties
 ------------------------------------------
 
