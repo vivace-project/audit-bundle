@@ -158,8 +158,9 @@ final class AuditService
 
             if ($metadata->isCollectionValuedAssociation($name)) {
                 $data[$name] = $value instanceof PersistentCollection && !$value->isInitialized()
-                    // the stored elements, plus the ones added without loading the collection (ORM 2 does that)
-                    ? [...$this->storedCollection($entity, $name), ...$this->references($value->unwrap(), $target)]
+                    // the stored elements, plus the ones added without loading the collection, which are stored as well
+                    // once the flush has written them
+                    ? $this->distinct([...$this->storedCollection($entity, $name), ...$this->references($value->unwrap(), $target)])
                     : (is_iterable($value) ? $this->references($value, $target) : []);
             } else {
                 $data[$name] = \is_object($value) ? $this->reference($value, $target) : null;
@@ -500,6 +501,35 @@ final class AuditService
         $connection->insert($metadata->getTableName(), $data, $types);
 
         $metadata->setFieldValue($entry, $metadata->getSingleIdentifierFieldName(), (int) $connection->lastInsertId());
+    }
+
+    /**
+     * The references without the repetitions of an element: a collection holds an element once. References without an
+     * identifier are kept, they are elements that are not inserted yet.
+     *
+     * @param list<array<string, mixed>> $references
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function distinct(array $references): array
+    {
+        $distinct = [];
+        $seen = [];
+
+        foreach ($references as $reference) {
+            if (null !== ($reference['id'] ?? null)) {
+                $key = json_encode([$reference['id'], $reference['class'] ?? null], \JSON_THROW_ON_ERROR);
+
+                if (isset($seen[$key])) {
+                    continue;
+                }
+                $seen[$key] = true;
+            }
+
+            $distinct[] = $reference;
+        }
+
+        return $distinct;
     }
 
     /**
