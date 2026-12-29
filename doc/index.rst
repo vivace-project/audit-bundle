@@ -29,8 +29,8 @@ Table of Contents
 * :doc:`The Vivace Admin </admin>` (history of a record, the audit log, menu
   groups, roles)
 * :doc:`Archiving Entries </archiving>` (exporting and deleting old entries)
-* :doc:`Limitations </limitations>` (``Collection::clear()``, changes outside the
-  unit of work, inherited properties)
+* :doc:`Limitations </limitations>` (changes outside the unit of work, inherited
+  properties)
 * :doc:`Configuration Reference </configuration>` (all options and their
   defaults)
 

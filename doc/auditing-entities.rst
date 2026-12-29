@@ -50,9 +50,11 @@ Changes of relations are part of the entry of the entity that holds them:
 * a to-one relation (``ManyToOne``, ``OneToOne``) that is set, changed or
   cleared;
 * a collection (``OneToMany``, ``ManyToMany``) whose elements were added or
-  removed, or that was replaced by another collection.
+  removed, that was emptied with ``clear()`` or that was replaced by another
+  collection.
 
-A collection replaced by one with the same elements is no change. The state of
+A collection replaced by one with the same elements is no change, and neither is
+one that was cleared and filled again with the elements it had. The state of
 the record holds every relation as a reference to the related record, not as a
 copy of it; the related record's own changes are in its own entries, if it is
 audited.

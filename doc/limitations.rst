@@ -1,21 +1,6 @@
 Limitations
 ===========
 
-Clearing a Collection With ``clear()``
---------------------------------------
-
-``Collection::clear()`` resets the snapshot Doctrine keeps of a collection, so
-at the time of the flush the removed elements are no longer known:
-
-* a collection that is only cleared records nothing;
-* a collection that is cleared and filled again records its new elements, but
-  the state before lacks the removed ones.
-
-Replace the collection instead, or remove its elements one by one::
-
-    // instead of $order->getTags()->clear()
-    $order->setTags(new ArrayCollection([$express]));
-
 Only Changes Through the Unit of Work
 -------------------------------------
 
