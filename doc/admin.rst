@@ -95,9 +95,10 @@ in English and German.
 Menu Groups
 ~~~~~~~~~~~
 
-The audit log is in a menu group of its own, "Audit". An application that
-configures its menu groups (``vivace_admin.dashboard.groups``) shows only those,
-so add the audit log to one of them:
+The audit log is a menu item with the icon ``fas fa-clock-rotate-left`` in a
+menu group of its own, "Audit". An application that configures its menu groups
+(``vivace_admin.dashboard.groups``) shows only those, so add the audit log to
+one of them, with the icon of its choice:
 
 .. code-block:: yaml
 
@@ -109,7 +110,7 @@ so add the audit log to one of them:
                     label: System
                     items:
                         - admin.user
-                        - vivace_audit.admin.audit_entry
+                        - { admin: vivace_audit.admin.audit_entry, icon: 'fas fa-clock-rotate-left' }
 
 Roles
 ~~~~~
