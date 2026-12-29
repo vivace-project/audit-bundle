@@ -569,7 +569,7 @@ final class AuditService
                     continue;
                 }
                 $key = $this->keyOf([$this->phpValue($ownerMetadata, $ownerId, $row['owner_id'] ?? null)]);
-                $this->storedCollections[$class][$field][$key][] = ['id' => $this->format($this->phpValue($targetMetadata, $targetId, $row['target_id'] ?? null))];
+                $this->storedCollections[$class][$field][$key][] = $this->storedReference($targetMetadata, [$this->phpValue($targetMetadata, $targetId, $row['target_id'] ?? null)]);
             }
 
             return;
@@ -596,11 +596,33 @@ final class AuditService
                 }
                 $ids = [];
                 foreach ($targetIds as $i => $id) {
-                    $ids[$id] = $this->format($this->phpValue($targetMetadata, $id, $row['id_'.$i] ?? null));
+                    $ids[$id] = $this->phpValue($targetMetadata, $id, $row['id_'.$i] ?? null);
                 }
-                $this->storedCollections[$class][$field][$key][] = ['id' => 1 === \count($ids) ? reset($ids) : $ids];
+                $this->storedCollections[$class][$field][$key][] = $this->storedReference($targetMetadata, $ids);
             }
         }
+    }
+
+    /**
+     * A reference to a stored element of a collection: like any other when the element is loaded anyway (its class and
+     * text), else its identifier alone. Looking it up in the identity map loads nothing.
+     *
+     * @param ClassMetadata<object> $metadata the target class of the collection
+     * @param array<mixed>          $ids      the identifier values of the element, in the order of its identifier
+     *
+     * @return array<string, mixed>
+     */
+    private function storedReference(ClassMetadata $metadata, array $ids): array
+    {
+        $entity = $this->em->getUnitOfWork()->tryGetById(1 === \count($ids) ? reset($ids) : $ids, $metadata->rootEntityName);
+
+        if (\is_object($entity)) {
+            return $this->reference($entity, $metadata->getName());
+        }
+
+        $formatted = array_map($this->format(...), $ids);
+
+        return ['id' => 1 === \count($formatted) ? reset($formatted) : $formatted];
     }
 
     /**

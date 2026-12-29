@@ -66,16 +66,21 @@ final class AuditDoctrineListener
 
         // What changed per entity: its change set (fields, to-one relations, replaced collections) and the
         // collections changed in place, which are not part of any change set.
-        /** @var array<int, array{entity: object, changeSet: array<string, mixed>, collections: array<string, PersistentCollection<array-key, object>>}> $changes */
+        /** @var array<int, array{entity: object, changeSet: array<string, mixed>, collections: array<string, PersistentCollection<array-key, object>>, cleared: array<string, bool>}> $changes */
         $changes = [];
 
         foreach ($unitOfWork->getScheduledEntityUpdates() as $entity) {
             if ($this->isAudited($entity)) {
-                $changes[spl_object_id($entity)] = ['entity' => $entity, 'changeSet' => $unitOfWork->getEntityChangeSet($entity), 'collections' => []];
+                $changes[spl_object_id($entity)] = ['entity' => $entity, 'changeSet' => $unitOfWork->getEntityChangeSet($entity), 'collections' => [], 'cleared' => []];
             }
         }
 
         $seen = [];
+        $deleted = [];
+
+        foreach ($unitOfWork->getScheduledCollectionDeletions() as $collection) {
+            $deleted[spl_object_id($collection)] = true;
+        }
 
         foreach ([...$unitOfWork->getScheduledCollectionUpdates(), ...$unitOfWork->getScheduledCollectionDeletions()] as $collection) {
             // A cleared and repopulated collection is scheduled for deletion and for update.
@@ -91,19 +96,23 @@ final class AuditDoctrineListener
                 continue;
             }
 
-            // An unchanged collection, for example one that was only cleared.
-            if ([] === $collection->getInsertDiff() && [] === $collection->getDeleteDiff()) {
-                continue;
-            }
-
             // The owner no longer holds a collection it replaced; its change set has that change.
             $field = $this->fieldOf($manager, $owner, $collection);
             if (null === $field) {
                 continue;
             }
 
-            $changes[spl_object_id($owner)] ??= ['entity' => $owner, 'changeSet' => $unitOfWork->getEntityChangeSet($owner), 'collections' => []];
+            // A collection its owner still holds and that is scheduled for deletion was cleared, which resets the
+            // snapshot Doctrine keeps of it: its diffs miss the removed elements, and stateBefore() reads them from the
+            // database, which still holds them. Any other collection with empty diffs is unchanged.
+            $cleared = isset($deleted[spl_object_id($collection)]);
+            if (!$cleared && [] === $collection->getInsertDiff() && [] === $collection->getDeleteDiff()) {
+                continue;
+            }
+
+            $changes[spl_object_id($owner)] ??= ['entity' => $owner, 'changeSet' => $unitOfWork->getEntityChangeSet($owner), 'collections' => [], 'cleared' => []];
             $changes[spl_object_id($owner)]['collections'][$field] = $collection;
+            $changes[spl_object_id($owner)]['cleared'][$field] = $cleared;
         }
 
         $deletions = array_values(array_filter($unitOfWork->getScheduledEntityDeletions(), $this->isAudited(...)));
@@ -122,7 +131,7 @@ final class AuditDoctrineListener
             foreach ($changes as $change) {
                 $entity = $change['entity'];
                 $new = $this->service->snapshot($entity);
-                [$old, $changed] = $this->stateBefore($manager, $entity, $new, $change['changeSet'], $change['collections']);
+                [$old, $changed] = $this->stateBefore($manager, $entity, $new, $change['changeSet'], $change['collections'], $change['cleared']);
 
                 if (!$changed) {
                     continue;
@@ -199,10 +208,11 @@ final class AuditDoctrineListener
      * @param array<string, mixed>                                   $new
      * @param array<string, mixed>                                   $changeSet
      * @param array<string, PersistentCollection<array-key, object>> $collections changed in place
+     * @param array<string, bool>                                    $cleared     which of them were cleared
      *
      * @return array{array<string, mixed>, bool}
      */
-    private function stateBefore(EntityManagerInterface $manager, object $entity, array $new, array $changeSet, array $collections): array
+    private function stateBefore(EntityManagerInterface $manager, object $entity, array $new, array $changeSet, array $collections, array $cleared): array
     {
         $metadata = $manager->getClassMetadata($entity::class);
         $replaced = $changeSet;
@@ -226,7 +236,8 @@ final class AuditDoctrineListener
                 continue; // replaced: the change set has its previous elements
             }
 
-            $previous = $collection->isInitialized()
+            // the snapshot of a cleared collection is empty, the database holds its elements until the flush
+            $previous = $collection->isInitialized() && !($cleared[$field] ?? false)
                 ? $this->service->references($collection->getSnapshot(), $metadata->getAssociationTargetClass($field))
                 : $this->service->storedCollection($entity, $field);
 

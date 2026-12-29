@@ -183,9 +183,9 @@ class AuditIntegrationTest extends TestCase
     }
 
     /**
-     * clear() schedules the collection for both deletion and update (Doctrine also resets its snapshot), so it must
-     * still yield exactly one audit entry, not two. Note: the removed elements are lost by clear() (see doc/limitations.rst),
-     * hence we only assert the entry count and the newly added element here.
+     * clear() schedules the collection for both deletion and update and resets the snapshot Doctrine keeps of it, so
+     * it must still yield exactly one audit entry, not two, whose state before holds the removed elements: the database
+     * still has them in onFlush.
      */
     public function testCollectionClearAndReaddProducesASingleEntry(): void
     {
@@ -205,6 +205,7 @@ class AuditIntegrationTest extends TestCase
         $entries = $this->auditEntries();
 
         self::assertCount(1, $entries, 'clear() + re-add must not double-log');
+        self::assertSame([$drop->getName()], $this->labels($entries[0]->getDataOld()['tags']));
         self::assertSame([$keep->getName()], $this->labels($entries[0]->getDataNew()['tags']));
     }
 
@@ -343,9 +344,12 @@ class AuditIntegrationTest extends TestCase
         self::assertEqualsCanonicalizing(['b', 'c'], $this->labels($entry->getDataNew()['tags']));
     }
 
-    public function testPureClearIsNotLogged(): void
+    /**
+     * clear() resets the snapshot Doctrine keeps of the collection and leaves empty diffs; the elements it had come
+     * from the database.
+     */
+    public function testPureClearIsRecordedWithTheElementsItHad(): void
     {
-        // Known limitation: clear() resets the collection snapshot and leaves empty diffs, so no entry (see doc/limitations.rst).
         $article = $this->persistArticle('a');
         [$a, $b] = $this->persistTags('a', 'b');
         $article->addTag($a);
@@ -354,6 +358,25 @@ class AuditIntegrationTest extends TestCase
         $this->clearAuditEntries();
 
         $article->getTags()->clear();
+        $this->em->flush();
+
+        $entries = $this->auditEntries();
+        self::assertCount(1, $entries);
+        self::assertSame('update', $entries[0]->getAction());
+        self::assertEqualsCanonicalizing(['a', 'b'], $this->labels($entries[0]->getDataOld()['tags']));
+        self::assertSame([], $entries[0]->getDataNew()['tags']);
+    }
+
+    public function testClearingAndRefillingWithTheSameElementsRecordsNothing(): void
+    {
+        $article = $this->persistArticle('a');
+        [$a] = $this->persistTags('a');
+        $article->addTag($a);
+        $this->em->flush();
+        $this->clearAuditEntries();
+
+        $article->getTags()->clear();
+        $article->addTag($a);
         $this->em->flush();
 
         self::assertCount(0, $this->auditEntries());
