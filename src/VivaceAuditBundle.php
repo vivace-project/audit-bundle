@@ -157,7 +157,9 @@ final class VivaceAuditBundle extends AbstractBundle
                     'group' => 'audit.admin.menu.group',
                     'label' => 'audit.admin.menu.log',
                     'translation_domain' => 'VivaceAuditBundle',
+                    // "icon" is the icon of the group "Audit", "item_icon" the one of the menu item "Audit log"
                     'icon' => 'fas fa-history',
+                    'item_icon' => 'fas fa-clock-rotate-left',
                 ]);
         }
     }

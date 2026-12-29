@@ -65,6 +65,14 @@ final class VivaceAuditBundleTest extends TestCase
         self::assertFalse($this->load($bundles, ['admin' => false])->hasDefinition(VivaceAuditBundle::ADMIN));
     }
 
+    public function testTheLogHasAnIconInTheMenu(): void
+    {
+        $tag = $this->load([VivaceAdminBundle::class, VivaceAdminORMBundle::class])->getDefinition(VivaceAuditBundle::ADMIN)->getTag('vivace.admin')[0];
+
+        self::assertSame('fas fa-history', $tag['icon'], 'the group "Audit"');
+        self::assertSame('fas fa-clock-rotate-left', $tag['item_icon'], 'the menu item "Audit log", without it the default icon');
+    }
+
     public function testTheConfigurationRootIsVivaceAudit(): void
     {
         self::assertSame('vivace_audit', (new VivaceAuditBundle())->getContainerExtension()?->getAlias());
